@@ -1,0 +1,29 @@
+{
+  "name": "labledger",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test api.test.js",
+    "start": "vite build && node --env-file-if-exists=.env server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "mongodb-memory-server-core": "^10.4.3",
+    "mongoose": "^9.13.6",
+    "motion": "^15.0.3",
+    "playwright-core": "^1.66.1",
+    "pullcord": "^0.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "supertest": "^7.3.2",
+    "vite": "^7.3.8"
+  }
+}
