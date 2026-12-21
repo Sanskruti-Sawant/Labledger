@@ -1,4 +1,5 @@
 import { demoBorrower } from "./borrowers.js";
+import { indianDate } from "./dates.js";
 import mongoose from "mongoose";
 import { local } from "./db.js";
 import app, { Equipment } from "./app.js";
@@ -42,16 +43,14 @@ if (process.env.SEED !== "false" && !(await Equipment.exists({}))) {
             ? {
                 borrower,
                 checkedOutAt: date(-2),
-                dueDate: date(3 + (i % 7))
-                  .toISOString()
-                  .slice(0, 10),
+                dueDate: indianDate(date(3 + (i % 7))),
               }
             : null,
         loanHistory: [
           {
             borrower: demoBorrower(borrower),
             checkedOutAt: date(-14),
-            dueDate: date(-6).toISOString().slice(0, 10),
+            dueDate: indianDate(date(-6)),
             returnedAt: date(-7),
           },
         ],

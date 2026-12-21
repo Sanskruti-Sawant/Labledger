@@ -19,6 +19,7 @@ import { PullCord } from "pullcord";
 import "pullcord/pullcord.css";
 import "./style.css";
 import Device from "./Device";
+import { indianDate, nextMidnight, formatEvent, formatDueDate } from "./dates.js";
 const id = location.pathname.split("/")[2],
   add = id === "new",
   base = "/api/equipment";
@@ -211,14 +212,20 @@ function Inventory({ rows }) {
     </>
   );
 }
-const date = (x) =>
-  new Date(x).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 function Detail({ data: d, set }) {
+  const [today, setToday] = useState(indianDate);
+  const checkingOut = !add && !d.currentLoan;
+  useEffect(() => {
+    if (!checkingOut) return;
+    let timer;
+    function refresh() {
+      const now = new Date();
+      setToday(indianDate(now));
+      timer = setTimeout(refresh, nextMidnight(now) - now);
+    }
+    refresh();
+    return () => clearTimeout(timer);
+  }, [checkingOut]);
   const l = d.currentLoan,
     [err, E] = useState({}),
     [busy, B] = useState(false),
@@ -258,9 +265,7 @@ function Detail({ data: d, set }) {
         name={name}
         type={type}
         placeholder={placeholder}
-        min={
-          type === "date" ? new Date().toISOString().slice(0, 10) : undefined
-        }
+        min={type === "date" ? today : undefined}
       />
       <small>{err.errors?.[name]}</small>
     </label>
@@ -292,10 +297,10 @@ function Detail({ data: d, set }) {
               Borrower<b>{l.borrower}</b>
             </div>
             <div>
-              Checked out<b>{date(l.checkedOutAt)}</b>
+              Checked out<b>{formatEvent(l.checkedOutAt)}</b>
             </div>
             <div>
-              Due date<b>{date(l.dueDate)}</b>
+              Due date<b>{formatDueDate(l.dueDate)}</b>
             </div>
           </div>
         ) : (
@@ -329,13 +334,13 @@ function Detail({ data: d, set }) {
                     Borrower<b>{x.borrower}</b>
                   </div>
                   <div>
-                    Checked out<b>{date(x.checkedOutAt)}</b>
+                    Checked out<b>{formatEvent(x.checkedOutAt)}</b>
                   </div>
                   <div>
-                    Due date<b>{date(x.dueDate)}</b>
+                    Due date<b>{formatDueDate(x.dueDate)}</b>
                   </div>
                   <div>
-                    Returned<b>{date(x.returnedAt)}</b>
+                    Returned<b>{formatEvent(x.returnedAt)}</b>
                   </div>
                 </div>
               ))}

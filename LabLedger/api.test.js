@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import app, { Equipment } from "./app.js";
 import { local } from "./db.js";
+import { indianDate, formatEvent, formatDueDate, nextMidnight } from "./dates.js";
 let db, path;
 const root = "/api/equipment",
   api = request(app);
@@ -64,4 +65,38 @@ test("Repeated and stale returns preserve history and newer loan", async () => {
   const { returnedAt, ...original } = d.loanHistory[0];
   assert.ok(returnedAt);
   assert.deepEqual(original, loan);
+});
+
+test("Indian calendar boundaries and loan labels", () => {
+  for (const [instant, expected] of [
+    ["2024-02-28T18:29:59.999Z", "2024-02-28"],
+    ["2024-02-28T18:30:00Z", "2024-02-29"],
+    ["2024-02-29T20:30:00Z", "2024-03-01"],
+    ["2024-02-29T23:59:00Z", "2024-03-01"],
+    ["2024-03-01T00:00:00Z", "2024-03-01"],
+    ["2024-12-31T18:30:00Z", "2025-01-01"],
+  ]) assert.equal(indianDate(new Date(instant)), expected, instant);
+  const before = new Date("2024-12-31T18:29:59.999Z");
+  assert.equal(nextMidnight(before) - before, 1);
+  assert.equal(indianDate(nextMidnight(before)), "2025-01-01");
+  assert.equal(formatEvent("2024-12-31T18:30:00Z"), "Jan 1, 2025, 12:00 AM IST");
+  assert.equal(formatDueDate("2024-12-31"), "Dec 31, 2024");
+});
+
+test("checkout uses Indian today and preserves due dates on return", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2024-02-29T20:30:00Z") });
+  const device = await api.post(root).send({ name: "Meter", assetTag: "IST-1" }).expect(201);
+  const url = root + "/" + device.body._id;
+  const borrow = (dueDate) =>
+    api.post(url + "/checkout").send({ borrower: "Kim", dueDate });
+  for (const invalid of ["2024-02-29", "2024-3-2", "2024-04-31"])
+    await borrow(invalid).expect(400);
+  for (const dueDate of ["2024-03-01", "2024-03-02"]) {
+    const { body: { currentLoan } } = await borrow(dueDate).expect(200);
+    assert.equal(currentLoan.dueDate, dueDate);
+    await api.post(url + "/return").send({ loanId: currentLoan._id }).expect(200);
+    const { body } = await api.get(url).expect(200);
+    const returned = body.loanHistory.find((loan) => loan._id === currentLoan._id);
+    assert.equal(returned.dueDate, dueDate);
+  }
 });

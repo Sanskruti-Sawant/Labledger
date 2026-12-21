@@ -1,4 +1,5 @@
 import express from "express";
+import { indianDate } from "./dates.js";
 import mongoose from "mongoose";
 const loan = new mongoose.Schema({
   borrower: String,
@@ -83,7 +84,7 @@ app.post(item + "/checkout", async ({ params: { id }, body }, res) => {
     !/^\d{4}-\d\d-\d\d$/.test(dueDate) ||
     !Number.isFinite(Date.parse(dueDate)) ||
     new Date(dueDate).toISOString().slice(0, 10) !== dueDate ||
-    dueDate < new Date().toISOString().slice(0, 10)
+    dueDate < indianDate()
   )
     errors.dueDate = "Choose today or a future date.";
   if (Object.keys(errors).length)
