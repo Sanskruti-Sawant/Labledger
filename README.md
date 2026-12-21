@@ -16,8 +16,6 @@ npm start
 
 Open http://localhost:3000. Run `npm test` from the same application folder to test the API with a separate MongoDB instance.
 
-See the [application guide](LabLedger/README.md) for database settings, the demo workflow and implementation details.
-
 ## Development notes
 
 The original app was built with Codex. CodeZero was later used to review the architecture and identify potential improvements, including Indian time zone handling and test isolation.
