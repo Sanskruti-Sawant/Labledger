@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ArrowLeft,
   History,
+  TriangleAlert,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/newsreader";
@@ -19,7 +20,8 @@ import { PullCord } from "pullcord";
 import "pullcord/pullcord.css";
 import "./style.css";
 import Device from "./Device";
-import { indianDate, nextMidnight, formatEvent, formatDueDate } from "./dates.js";
+import { daysOverdue, indianDate, nextMidnight, formatEvent, formatDueDate } from "./dates.js";
+import { inventoryFilters } from "./inventory.js";
 const id = location.pathname.split("/")[2],
   add = id === "new",
   base = "/api/equipment";
@@ -43,23 +45,31 @@ async function api(path, body) {
   if (!r.ok) throw d;
   return d;
 }
-function Status({ loan }) {
+function Status({ loan, lateDays }) {
+  if (lateDays > 0) {
+    return (
+      <span className="badge overdue">
+        <TriangleAlert size={15} aria-hidden="true" />
+        Overdue
+      </span>
+    );
+  }
   return (
     <span className={loan ? "badge loan" : "badge"}>
       {loan ? "On loan" : "Available"}
     </span>
   );
 }
-function Inventory({ rows }) {
+function Inventory({ rows, today }) {
   const [q, Q] = useState(""),
     [s, S] = useState(0),
     [category, C] = useState(""),
     [p, P] = useState(0);
-  const available = rows.filter((d) => !d.currentLoan).length;
+  const filters = inventoryFilters(rows, today);
   const list = rows.filter(
     (d) =>
       (!category || d.category === category) &&
-      (!s || Boolean(d.currentLoan) === (s === 2)) &&
+      filters[s].matches(d) &&
       [d.name, d.assetTag, d.category]
         .join(" ")
         .toLowerCase()
@@ -73,10 +83,7 @@ function Inventory({ rows }) {
         <div className="wrap">
           <h1>Inventory</h1>
           <section aria-label="Filter by status">
-            {["All equipment", "Available", "On loan"].map((label, i) => {
-              const count = [rows.length, available, rows.length - available][
-                i
-              ];
+            {filters.map(({ label, count }, i) => {
               return (
                 <button
                   key={i}
@@ -158,7 +165,7 @@ function Inventory({ rows }) {
             </b>
             <code>{d.assetTag}</code>
             <span className="cat">{d.category || "—"}</span>
-            <Status loan={d.currentLoan} />
+            <Status loan={d.currentLoan} lateDays={daysOverdue(d.currentLoan, today)} />
             <ArrowUpRight size={17} />
           </a>
         ))}
@@ -212,20 +219,8 @@ function Inventory({ rows }) {
     </>
   );
 }
-function Detail({ data: d, set }) {
-  const [today, setToday] = useState(indianDate);
-  const checkingOut = !add && !d.currentLoan;
-  useEffect(() => {
-    if (!checkingOut) return;
-    let timer;
-    function refresh() {
-      const now = new Date();
-      setToday(indianDate(now));
-      timer = setTimeout(refresh, nextMidnight(now) - now);
-    }
-    refresh();
-    return () => clearTimeout(timer);
-  }, [checkingOut]);
+function Detail({ data: d, set, today }) {
+  const lateDays = daysOverdue(d.currentLoan, today);
   const l = d.currentLoan,
     [err, E] = useState({}),
     [busy, B] = useState(false),
@@ -278,7 +273,7 @@ function Detail({ data: d, set }) {
           <Device d={d} />
           <code>{d.assetTag}</code>
           {d.category}
-          <Status loan={l} />
+          <Status loan={l} lateDays={lateDays} />
         </div>
       )}
       <form key={l?._id || "new"} onSubmit={submit} noValidate>
@@ -301,6 +296,9 @@ function Detail({ data: d, set }) {
             </div>
             <div>
               Due date<b>{formatDueDate(l.dueDate)}</b>
+              {lateDays > 0 && (
+                <span>{lateDays} {lateDays === 1 ? "day" : "days"} overdue</span>
+              )}
             </div>
           </div>
         ) : (
@@ -350,6 +348,24 @@ function Detail({ data: d, set }) {
   );
 }
 function App() {
+  const [today, setToday] = useState(indianDate);
+  useEffect(() => {
+    let timer;
+    function refresh() {
+      clearTimeout(timer);
+      const now = new Date();
+      setToday(indianDate(now));
+      timer = setTimeout(refresh, nextMidnight(now) - now);
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [dark, toggle] = useState(localStorage.theme === "dark");
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -403,9 +419,9 @@ function App() {
         ) : !data ? (
           <center>Loading equipment…</center>
         ) : id ? (
-          <Detail data={data} set={set} />
+          <Detail data={data} set={set} today={today} />
         ) : (
-          <Inventory rows={data} />
+          <Inventory rows={data} today={today} />
         )}
       </main>
     </>

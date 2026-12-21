@@ -142,7 +142,8 @@ h2 {
   line-height: 1;
 }
 section {
-  gap: 34px;
+  flex-wrap: wrap;
+  gap: 0 34px;
 }
 section button {
   color: #c2cfe4;
@@ -307,6 +308,17 @@ code {
   border-radius: 50%;
   background: var(--storm);
 }
+.badge.overdue {
+  width: fit-content;
+  background: #02122f;
+  color: #f0ecdd;
+  padding: 4px 7px;
+  border-radius: 5px;
+  gap: 5px;
+}
+.badge.overdue:before {
+  content: none;
+}
 .loan:before {
   background: transparent;
   border: 1.5px solid var(--steel);
@@ -453,6 +465,7 @@ main {
 @media (max-width: 700px) {
   nav {
     height: 60px;
+    --pullcord-right: max(-21px, -4vw);
   }
   .brand {
     font-size: 20px;
@@ -484,8 +497,9 @@ main {
     text-shadow: 0 1px 10px #02122f;
   }
   section {
-    justify-content: space-between;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(max-content, 1fr));
+    gap: 0 12px;
     max-width: 380px;
   }
   section button {

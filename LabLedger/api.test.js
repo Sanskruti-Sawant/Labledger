@@ -4,7 +4,8 @@ import mongoose from "mongoose";
 import request from "supertest";
 import app, { Equipment } from "./app.js";
 import { local } from "./db.js";
-import { indianDate, formatEvent, formatDueDate, nextMidnight } from "./dates.js";
+import { daysOverdue, indianDate, formatEvent, formatDueDate, nextMidnight } from "./dates.js";
+import { inventoryFilters } from "./inventory.js";
 let db, testDatabase;
 const root = "/api/equipment",
   api = request(app);
@@ -32,6 +33,38 @@ async function createDevice(name = "Board", assetTag = "ESP-001") {
   const { body } = await api.post(root).send({ name, assetTag }).expect(201);
   return { id: body._id, path: root + "/" + body._id, body };
 }
+
+test("late days start at Indian midnight across a month boundary", () => {
+  const loan = { dueDate: "2028-02-29" };
+  const before = new Date("2028-02-29T18:29:59.999Z");
+  const midnight = new Date("2028-02-29T18:30:00Z");
+  assert.deepEqual(nextMidnight(before), midnight);
+  assert.equal(daysOverdue(loan, indianDate(before)), 0);
+  assert.equal(daysOverdue(loan, indianDate(midnight)), 1);
+  assert.equal(daysOverdue(loan, "2028-03-05"), 5);
+  assert.equal(daysOverdue(loan, "2028-02-28"), 0);
+  assert.equal(daysOverdue(null, "2028-03-05"), 0);
+});
+
+test("overdue is a subset of on loan and ignores returned loans", () => {
+  const late = { currentLoan: { dueDate: "2027-01-01" } };
+  const today = { currentLoan: { dueDate: "2027-01-02" } };
+  const future = { currentLoan: { dueDate: "2027-01-03" } };
+  const available = { currentLoan: null };
+  const rows = [late, today, future, available];
+  const filters = () => inventoryFilters(rows, "2027-01-02");
+  const counts = () => filters().map(f => f.count);
+  const matching = label => rows.filter(filters().find(f => f.label === label).matches);
+  assert.deepEqual(counts(), [4, 1, 3, 1]);
+  assert.deepEqual(matching("Overdue"), [late]);
+  assert.deepEqual(matching("On loan"), [late, today, future]);
+  late.loanHistory = [late.currentLoan];
+  late.currentLoan = null;
+  assert.deepEqual(counts(), [4, 2, 2, 0]);
+  assert.deepEqual(matching("Available"), [late, available]);
+  assert.deepEqual(matching("On loan"), [today, future]);
+  assert.deepEqual(matching("Overdue"), []);
+});
 
 const checkout = (path, borrower, dueDate = "2099-02-12") =>
   api.post(path + "/checkout").send({ borrower, dueDate });

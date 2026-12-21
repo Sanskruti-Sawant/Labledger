@@ -22,6 +22,12 @@ export function indianDate(instant = new Date()) {
   return `${parts.year.padStart(4, "0")}-${parts.month}-${parts.day}`;
 }
 
+export function daysOverdue(currentLoan, today) {
+  if (!currentLoan || currentLoan.dueDate >= today) return 0;
+  // ISO date-only strings parse at UTC midnight.
+  return (Date.parse(today) - Date.parse(currentLoan.dueDate)) / 86_400_000;
+}
+
 export function nextMidnight(instant) {
   const midnight = Date.parse(indianDate(instant) + "T00:00:00+05:30");
   return new Date(midnight + 86_400_000);
