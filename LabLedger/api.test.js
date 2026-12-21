@@ -1,63 +1,91 @@
-import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import request from "supertest";
 import app, { Equipment } from "./app.js";
 import { local } from "./db.js";
 import { indianDate, formatEvent, formatDueDate, nextMidnight } from "./dates.js";
-let db, path;
+let db, testDatabase;
 const root = "/api/equipment",
   api = request(app);
 before(async () => {
   db = await local(true);
   await mongoose.connect(db.getUri("test"));
+  testDatabase = mongoose.connection.db;
   await Equipment.init();
 });
-after(async () => {
-  await mongoose.disconnect();
-  await db.stop();
+beforeEach(async () => {
+  assert.equal(Equipment.db.readyState, 1);
+  assert.equal(Equipment.db.name, "test");
+  assert.equal(Equipment.db.db, testDatabase);
+  await Equipment.deleteMany({});
 });
+after(async () => {
+  try {
+    await mongoose.disconnect();
+  } finally {
+    await db?.stop();
+  }
+});
+
+async function createDevice(name = "Board", assetTag = "ESP-001") {
+  const { body } = await api.post(root).send({ name, assetTag }).expect(201);
+  return { id: body._id, path: root + "/" + body._id, body };
+}
+
+const checkout = (path, borrower, dueDate = "2099-02-12") =>
+  api.post(path + "/checkout").send({ borrower, dueDate });
+
+async function borrowDevice() {
+  const { id, path } = await createDevice();
+  const { body } = await checkout(path, "Lee").expect(200);
+  assert.ok(body.currentLoan._id);
+  return { id, path, body };
+}
+
+async function assertUnchanged({ path, body }) {
+  assert.equal(await Equipment.countDocuments(), 1);
+  assert.deepEqual((await api.get(path).expect(200)).body, body);
+}
+
 test("Registration, normalization and duplicate prevention", async () => {
   for (const x of [
     { name: " ", assetTag: "x" },
     { name: "Board", assetTag: " " },
   ])
     await api.post(root).send(x).expect(400);
-  const r = await api
-    .post(root)
-    .send({ name: "Board", assetTag: " esp-001 " })
-    .expect(201);
-  path = root + "/" + r.body._id;
+  const r = await createDevice("Board", " esp-001 ");
   assert.equal(r.body.assetTag, "ESP-001");
   await api.post(root).send({ name: "Board", assetTag: "ESP-001" }).expect(409);
   assert.equal(await Equipment.countDocuments(), 1);
 });
 test("Missing, invalid and unknown search", async () => {
+  await createDevice();
   await api.get(root + "/bad").expect(400);
   await api.get(root + "/" + new mongoose.Types.ObjectId()).expect(404);
   await api.get(root + "?search=unknown").expect(200, []);
 });
-const checkout = (borrower, dueDate = "2099-02-12") =>
-  api.post(path + "/checkout").send({ borrower, dueDate });
 test("Invalid loans leave device available", async () => {
-  await checkout(" ").expect(400);
-  await checkout("Student", "2001-01-01").expect(400);
-  assert.equal((await Equipment.findOne()).currentLoan, null);
+  const { id, path } = await createDevice();
+  await checkout(path, " ").expect(400);
+  await checkout(path, "Student", "2001-01-01").expect(400);
+  assert.equal((await Equipment.findById(id)).currentLoan, null);
 });
 test("Competing checkouts have exactly one winner", async () => {
-  const r = await Promise.all([checkout("Lee"), checkout("Kim")]);
+  const { id, path } = await createDevice();
+  const r = await Promise.all([checkout(path, "Lee"), checkout(path, "Kim")]);
   assert.deepEqual(r.map((x) => x.status).sort(), [200, 409]);
   assert.equal(
-    (await Equipment.findOne()).currentLoan.borrower,
+    (await Equipment.findById(id)).currentLoan.borrower,
     ["Lee", "Kim"][r.findIndex((x) => x.status === 200)],
   );
 });
 test("Repeated and stale returns preserve history and newer loan", async () => {
-  const loan = (await api.get(path)).body.currentLoan;
+  const { path, body: { currentLoan: loan } } = await borrowDevice();
   const submit = () => api.post(path + "/return").send({ loanId: loan._id });
   await submit().expect(200);
   await submit().expect(409);
-  await checkout("New student").expect(200);
+  await checkout(path, "New student").expect(200);
   await submit().expect(409);
   const d = (await api.get(path)).body;
   assert.equal(d.currentLoan.borrower, "New student");
@@ -85,10 +113,8 @@ test("Indian calendar boundaries and loan labels", () => {
 
 test("checkout uses Indian today and preserves due dates on return", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2024-02-29T20:30:00Z") });
-  const device = await api.post(root).send({ name: "Meter", assetTag: "IST-1" }).expect(201);
-  const url = root + "/" + device.body._id;
-  const borrow = (dueDate) =>
-    api.post(url + "/checkout").send({ borrower: "Kim", dueDate });
+  const { path: url } = await createDevice("Meter", "IST-1");
+  const borrow = (dueDate) => checkout(url, "Kim", dueDate);
   for (const invalid of ["2024-02-29", "2024-3-2", "2024-04-31"])
     await borrow(invalid).expect(400);
   for (const dueDate of ["2024-03-01", "2024-03-02"]) {
@@ -99,4 +125,29 @@ test("checkout uses Indian today and preserves due dates on return", async (t) =
     const returned = body.loanHistory.find((loan) => loan._id === currentLoan._id);
     assert.equal(returned.dueDate, dueDate);
   }
+});
+
+test("Checkout of nonexistent equipment", async () => {
+  const path = root + "/" + new mongoose.Types.ObjectId();
+  await checkout(path, "Lee").expect(404);
+  assert.equal(await Equipment.countDocuments(), 0);
+});
+
+test("Return with an invalid loan ID", async () => {
+  const device = await borrowDevice();
+  await api.post(device.path + "/return").send({ loanId: "bad" }).expect(400);
+  await assertUnchanged(device);
+});
+
+test("Second checkout of borrowed equipment", async () => {
+  const device = await borrowDevice();
+  await checkout(device.path, "Kim").expect(409);
+  await assertUnchanged(device);
+});
+
+test("Return of already available equipment", async () => {
+  const device = await createDevice();
+  const loanId = new mongoose.Types.ObjectId().toString();
+  await api.post(device.path + "/return").send({ loanId }).expect(409);
+  await assertUnchanged(device);
 });
