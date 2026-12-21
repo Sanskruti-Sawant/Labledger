@@ -89,3 +89,127 @@ validation and sample data generation.
 
 The existing API structure and database schema
 were preserved.
+
+## Activity 3 — Integration Test Isolation and Reliability
+
+**Tool:** CodeZero VS Code Extension
+**AI Provider:** OpenAI Codex
+**Category:** Testing and refactoring
+
+### Objective
+
+Improve the reliability of API integration tests
+by removing dependencies between test cases and
+expanding coverage of equipment lending edge cases.
+
+### How Code0 helped
+
+During the initial code review, Code0 identified
+that several integration tests depended on records
+created by earlier tests.
+
+I used Code0 to refactor api.test.js so that each
+test creates its own equipment and loan data.
+
+Code0 introduced reusable test fixtures and guarded
+database cleanup to protect application data.
+
+### Additional test coverage
+
+Four new integration tests were introduced:
+
+- Checkout of nonexistent equipment.
+- Return with an invalid loan ID.
+- Second checkout of borrowed equipment.
+- Return of already available equipment.
+
+### Files modified
+
+- LabLedger/api.test.js
+
+### Automated verification by Code0
+
+- All 11 tests passed individually.
+- All 11 tests passed together on two consecutive runs.
+- Production build completed successfully.
+- Git whitespace validation passed.
+- All seven existing regression tests were preserved.
+
+### Independent verification
+
+[Record your own complete test suite and individual
+concurrency test results here.]
+
+### Final outcome
+
+The integration test suite increased from seven
+to eleven tests.
+
+Each test can execute independently without relying
+on records created by another test. Application
+functionality and database schemas remained unchanged.
+
+
+## Activity 4 — Overdue Equipment Indicator and Inventory Filter
+
+**Tool:** CodeZero VS Code Extension
+**AI Provider:** OpenAI Codex
+**Category:** Component development, business logic and testing
+
+### Objective
+
+Help laboratory assistants identify overdue equipment
+without manually checking individual loan records.
+
+### How Code0 helped
+
+I used Code0 to implement an overdue equipment
+indicator, inventory filter and overdue day count.
+
+Code0 reused the existing Indian timezone utility
+and introduced shared inventory filtering logic.
+
+Overdue status is calculated dynamically from the
+active loan and current Indian calendar date.
+
+Equipment due today remains valid. Overdue equipment
+continues to appear in the On loan filter and is
+removed from both loan filters upon return.
+
+### Implementation decisions
+
+- Reused existing timezone utilities.
+- Avoided redundant database fields.
+- Preserved the existing database schema.
+- Maintained light and dark theme compatibility.
+- Added automatic Indian midnight refresh.
+- Preserved existing application functionality.
+
+### Challenges encountered
+
+Browser verification initially encountered a
+connection timeout and subsequently identified
+an existing mobile layout issue at 320px width.
+
+Code0 isolated the cause to the pull-cord theme
+control's positioning. The overdue controls
+themselves fitted within the viewport.
+
+### Automated verification by Code0
+
+- All 13 permanent tests passed.
+- Production build completed successfully.
+- Browser checks covered both themes, filtering,
+  keyboard navigation, midnight rollover and returns.
+- A pre-existing 8px header overflow was identified
+  and documented separately.
+
+### Independent verification
+
+[Add your actual terminal and browser observations.]
+
+### Final outcome
+
+The application can identify overdue equipment
+automatically using Indian calendar dates without
+requiring database migrations or new dependencies.
