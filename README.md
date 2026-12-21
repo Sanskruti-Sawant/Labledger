@@ -22,6 +22,41 @@ See the [application guide](LabLedger/README.md) for database settings, the demo
 
 The original app was built with Codex. CodeZero was later used to review the architecture and identify potential improvements, including Indian time zone handling and test isolation.
 
+## Activity 1 — Application Architecture and Code Review
+
+**Tool:** CodeZero VS Code Extension
+**AI Provider:** OpenAI Codex
+**Category:** Application understanding
+
+### Objective
+
+Understand how the MERN application handles equipment
+registration, lending and returns.
+
+### How Code0 helped
+
+I used Code0 to review seven project files and trace
+the interaction between React, Express and MongoDB.
+
+The review explained how conditional database updates
+prevent simultaneous checkouts and how loan history
+is preserved when equipment is returned.
+
+It also identified opportunities to improve timezone
+handling and integration test isolation.
+
+### Independent verification
+
+I ran the original API integration tests and manually
+verified equipment checkout, browser refresh,
+equipment return and loan history.
+
+### Final outcome
+
+The review helped me understand the existing
+architecture and prioritise the timezone and testing
+improvements implemented in subsequent activities.
+
 
 ## Activity 2 — Timezone Correction and Regression Testing
 
