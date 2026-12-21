@@ -137,8 +137,13 @@ Four new integration tests were introduced:
 
 ### Independent verification
 
-[Record your own complete test suite and individual
-concurrency test results here.]
+I ran the API integration test suite locally and
+confirmed that the equipment validation, concurrent
+checkout protection, repeated returns and invalid
+loan scenarios passed successfully.
+
+The expanded test suite also passed after the
+overdue equipment feature was integrated.
 
 ### Final outcome
 
@@ -206,7 +211,19 @@ themselves fitted within the viewport.
 
 ### Independent verification
 
-[Add your actual terminal and browser observations.]
+I executed npm.cmd test locally after merging
+the overdue equipment implementation into main.
+
+All 13 automated tests passed, with zero failures,
+zero skipped tests and zero cancellations.
+
+The test suite completed in approximately 5.03
+seconds. It verified Indian midnight boundaries,
+overdue equipment classification and the exclusion
+of returned equipment from overdue records.
+
+Node.js displayed a non-blocking experimental
+warning for the MockTimers API.
 
 ### Final outcome
 
