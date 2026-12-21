@@ -2,7 +2,61 @@
 
 LabLedger helps a lab assistant find available equipment, record a checkout and confirm a return. Each physical device has a unique asset tag and its own loan history.
 
-![LabLedger inventory](LabLedger/docs/inventory.png)
+## Application Screenshots
+
+### Inventory Dashboard
+View equipment availability, search devices and
+filter records by lending status.
+
+![Inventory](LabLedger/docs/inventory.png)
+
+### Equipment Registration
+Register individual equipment using unique asset tags.
+
+![Add Equipment](LabLedger/docs/add-equipment.png)
+
+### Duplicate Asset Validation
+Prevent duplicate asset tags during registration.
+
+![Duplicate Validation](LabLedger/docs/duplicate_asset.png)
+
+### Equipment Checkout
+Assign equipment to borrowers with a due date.
+
+![Checkout](LabLedger/docs/checkout.png)
+
+### Active Loan
+View borrower information and lending details.
+
+![Active Loan](LabLedger/docs/loan.png)
+
+### Equipment Details and Loan History
+Review completed transactions and equipment history.
+
+![Equipment Details](LabLedger/docs/details.png)
+
+### Dark Mode
+Switch between light and dark themes.
+
+![Dark Mode](LabLedger/docs/dark-mode.png)
+
+### Mobile Interface
+Responsive equipment management on smaller screens.
+
+![Mobile Interface](LabLedger/docs/mobile.png)
+
+## Automated Testing
+
+All 13 automated tests passed successfully.
+
+![Test Results](LabLedger/docs/test-results.png)
+
+## CodeZero Development Evidence
+
+CodeZero was used for application analysis, debugging,
+integration testing and feature development.
+
+![CodeZero](LabLedger/docs/code-zero.png)
 
 ## Problem Statement
 
