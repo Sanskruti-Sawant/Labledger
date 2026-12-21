@@ -4,6 +4,107 @@ LabLedger helps a lab assistant find available equipment, record a checkout and 
 
 ![LabLedger inventory](LabLedger/docs/inventory.png)
 
+## Problem Statement
+
+College laboratories often manage equipment lending
+through spreadsheets or handwritten registers.
+Tracking individual devices, identifying borrowers
+and monitoring overdue returns can become difficult.
+
+LabLedger provides a centralised inventory and
+lending management system for laboratory assistants.
+
+## Features
+
+- Equipment registration with unique asset tags
+- Inventory search and category filtering
+- Equipment checkout and return
+- Borrower and due-date management
+- Automatic overdue identification
+- Historical loan records
+- Concurrent checkout prevention
+- Indian Standard Time support
+- Responsive interface with light and dark themes
+- Input validation and error handling
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| React.js | Frontend interface |
+| Node.js | Backend runtime |
+| Express.js | REST API development |
+| MongoDB | Persistent data storage |
+| Mongoose | Database modelling and queries |
+| Vite | Frontend build tooling |
+| Supertest | API integration testing |
+| Node.js Test Runner | Automated testing |
+| Playwright | Browser testing |
+| CodeZero | AI-assisted development |
+
+## Application Architecture
+
+LabLedger uses a client-server architecture.
+
+React Frontend
+      ↓
+Express REST API
+      ↓
+Mongoose
+      ↓
+MongoDB
+
+Each physical device has a unique asset tag.
+The equipment document stores its current loan
+and completed loan history.
+
+Checkout operations use conditional atomic database
+updates to prevent simultaneous borrowing.
+
+Return operations verify the active loan identifier
+before moving the completed loan into history.
+
+Overdue status is calculated dynamically using
+Indian calendar dates.
+
+## Testing
+
+The project includes 13 automated tests covering:
+
+- Equipment registration and validation
+- Duplicate asset tag prevention
+- Concurrent checkout requests
+- Invalid loan requests
+- Repeated and stale returns
+- Equipment availability
+- Indian timezone boundaries
+- Overdue equipment calculations
+
+Run the automated tests from the application folder:
+
+    npm test
+
+Tests use a separate temporary MongoDB instance.
+
+## Known Limitations
+
+- Designed for a single laboratory assistant.
+- User authentication and role-based access
+  are outside the current scope.
+- Automated email reminders are not implemented.
+- Inventory filtering is performed in memory.
+- Embedded loan history may require restructuring
+  for large-scale deployments.
+- Demonstration records use fictional borrower data.
+
+## Future Improvements
+
+- QR code and barcode scanning
+- Student identification integration
+- Automated overdue reminders
+- Equipment reservation management
+- Role-based authentication
+
 ## Run locally
 
 Use Node.js 24. From the repository root, run
